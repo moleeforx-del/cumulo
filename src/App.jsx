@@ -1,0 +1,359 @@
+import { useEffect, useRef, useState } from "react";
+import { motion, useScroll, useTransform, useInView, useReducedMotion } from "framer-motion";
+import StaggerTextRise from "./components/originkit/StaggerTextRise";
+import ScrollTextHighlight from "./components/originkit/ScrollTextHighlight";
+
+const headFont = {
+  fontFamily: "'Instrument Serif', Georgia, serif",
+  fontSize: "clamp(2.75rem, 7vw, 5.75rem)",
+  lineHeight: 0.98,
+  letterSpacing: "-0.03em",
+  textAlign: "center",
+  fontWeight: 400,
+};
+
+const Pill = ({ children, dark }) => (
+  <span className={`inline-flex items-center gap-2 px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider border ${dark ? "border-white/20 text-stone bg-white/5" : "border-choc/15 bg-white text-choc"}`}>
+    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden><circle cx="5" cy="5" r="4" fill="none" stroke="currentColor" /><circle cx="5" cy="5" r="1.5" fill="currentColor" /></svg>
+    {children}
+  </span>
+);
+
+// Jagged torn-paper edge, drawn in the colour of the section it belongs to.
+function Torn({ color, flip }) {
+  const pts = [];
+  for (let x = 0; x <= 100; x += 2.5) pts.push(`${x},${(Math.sin(x * 1.7) * 3 + Math.cos(x * 0.6) * 2 + 6).toFixed(2)}`);
+  return (
+    <svg className={`block w-full h-5 md:h-8 ${flip ? "rotate-180" : ""}`} viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden>
+      <polygon points={`0,12 ${pts.join(" ")} 100,12`} fill={color} />
+    </svg>
+  );
+}
+
+function Nav() {
+  return (
+    <header className="absolute inset-x-0 top-0 z-30 flex items-center justify-between p-3 md:p-5">
+      <a href="#" className="flex items-stretch bg-white/95 border border-choc/10 shadow-sm">
+        <span className="flex items-center gap-2 pl-3 pr-6 md:pr-16 py-2 font-serif text-2xl leading-none text-choc">
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden><path d="M4 13a4 4 0 0 1 1-7.9A5 5 0 0 1 14.6 6 3.5 3.5 0 0 1 16 13Z" fill="#7A2E2E" /></svg>
+          Cumulo
+        </span>
+        <span className="grid place-items-center w-10 bg-oxblood text-stone" aria-hidden>
+          <svg width="16" height="10" viewBox="0 0 16 10"><path d="M0 1h16M0 9h16" stroke="currentColor" strokeWidth="1.4" /></svg>
+        </span>
+      </a>
+      <nav className="flex items-center gap-1 md:gap-2 text-sm">
+        <a href="#wholesale" className="hidden sm:inline px-4 py-2.5 text-stone hover:text-white">Wholesale</a>
+        <a href="#lots" className="px-4 py-2.5 bg-oxblood text-stone hover:bg-choc transition-colors">Shop beans</a>
+      </nav>
+    </header>
+  );
+}
+
+function Hero() {
+  const ref = useRef(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const y = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : "18%"]);
+  const scale = useTransform(scrollYProgress, [0, 1], [1.04, reduce ? 1.04 : 1.14]);
+  return (
+    <section ref={ref} className="relative">
+      <div className="relative h-[62svh] md:h-[78svh] min-h-[420px] overflow-hidden bg-choc">
+        <motion.img
+          src="images/hero.jpg"
+          alt="Marble statue of a Roman goddess holding a copper coffee pot whose steam turns into clouds, behind a torn oxblood sky"
+          style={{ y, scale }}
+          className="absolute inset-0 h-full w-full object-cover object-[46%_40%] md:object-[30%_40%]"
+        />
+        <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-choc/40 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0"><Torn color="#E4E0D3" /></div>
+      </div>
+
+      <div className="relative mx-auto max-w-4xl px-5 pt-8 pb-16 text-center">
+        <div className="flex items-center justify-center gap-3 text-sm text-warm">
+          <span className="hidden sm:block h-px w-16 bg-choc/15" />
+          <span className="flex -space-x-1.5" aria-hidden>
+            {["#7A2E2E", "#C79A5B", "#2E1A17", "#8C8279"].map((c) => (
+              <span key={c} className="h-6 w-6 rounded-full border-2 border-stone" style={{ background: c }} />
+            ))}
+          </span>
+          <span className="text-choc/80">Poured in 340+ cafés &amp; 6,000 home kitchens</span>
+          <span className="hidden sm:block h-px w-16 bg-choc/15" />
+        </div>
+        <div className="mt-7">
+          <StaggerTextRise text="Small-batch coffee," font={headFont} color="#2E1A17" />
+          <StaggerTextRise text="roasted like art" tag="p" font={{ ...headFont, fontStyle: "italic" }} color="#8C8279" delayMs={350} />
+        </div>
+        <p className="mx-auto mt-6 max-w-md text-warm">
+          Twelve-kilo lots, roasted by hand every Tuesday and Friday, shipped within a day of leaving the drum.
+        </p>
+        <div className="mt-8 flex justify-center gap-2">
+          <a href="#lots" className="bg-oxblood px-6 py-3 text-sm text-stone hover:bg-choc transition-colors">This week's lots</a>
+          <a href="#subscribe" className="bg-white px-6 py-3 text-sm text-choc border border-choc/10 hover:border-choc/40 transition-colors">Subscribe</a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const cafes = ["Café Ortolan", "Little Basilica", "Hearth & Hour", "Northgate Espresso", "The Lantern Room", "Saltmarsh Coffee", "Bramble House", "Odeon Bar", "Kiln Street"];
+
+function CafeStrip() {
+  const row = [...cafes, ...cafes];
+  return (
+    <section aria-label="Cafés pouring Cumulo" className="border-y border-choc/15 overflow-hidden bg-stone">
+      <div className="marquee flex w-max">
+        {row.map((c, i) => (
+          <div key={i} aria-hidden={i >= cafes.length} className="flex h-20 w-52 md:w-60 shrink-0 items-center justify-center border-r border-choc/15 font-serif text-2xl text-choc/55">
+            {c}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const tabs = [
+  { id: "Source", title: ["Bought by the farm,", "not the container"], body: "We buy whole lots from eleven farms we visit every harvest, and pay on average 2.4× the fair-trade floor.", items: [["Direct trade", "Same farms, every year"], ["Cupped at origin", "86+ points or we pass"], ["Paid up front", "Before the beans ship"], ["Traceable", "Down to the hillside plot"]] },
+  { id: "Roast", title: ["Twelve kilos", "at a time"], body: "A 1962 Probat drum, a thermometer, and a roaster who tastes every batch. Each lot gets its own curve.", items: [["Hand-logged curves", "Every batch, every time"], ["Light to medium", "Sweetness over smoke"], ["Twice a week", "Tuesday and Friday"], ["Cupped daily", "Nothing ships untasted"]] },
+  { id: "Rest", title: ["Patience is", "an ingredient"], body: "Beans rest four days to de-gas before they're packed, so your first cup tastes like your tenth.", items: [["4-day rest", "For filter and espresso"], ["Valve bags", "Compostable, nitrogen-free"], ["Roast date printed", "No best-before guesswork"], ["Small runs", "Never more than we can sell"]] },
+  { id: "Ship", title: ["From drum to door", "in two days"], body: "Packed by the same hands that roasted it, carbon-neutral post, and a tasting card in every bag.", items: [["Ships in 24h", "From roast day"], ["Plastic-free", "Paper, card and twine"], ["Tasting cards", "Brew guide per lot"], ["Pause anytime", "Subscriptions flex"]] },
+];
+
+function RoastCard() {
+  // ponytail: static sample curve, not live roast data
+  const pts = [[0, 70], [10, 52], [20, 46], [30, 40], [40, 33], [50, 27], [60, 22], [70, 18], [80, 15], [90, 13], [100, 12]];
+  const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${x * 2.6},${y}`).join(" ");
+  return (
+    <div className="w-60 sm:w-72 bg-white/95 backdrop-blur border border-choc/10 shadow-xl p-4 text-choc">
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-medium">Roast curve · Lot 27</span>
+        <span className="font-mono text-[10px] bg-oxblood/10 text-oxblood px-1.5 py-0.5">LIVE LOG</span>
+      </div>
+      <svg viewBox="0 0 260 80" className="mt-3 w-full" aria-label="Bean temperature rising over a 10 minute roast">
+        {[20, 40, 60].map((y) => <line key={y} x1="0" x2="260" y1={y} y2={y} stroke="#E4E0D3" strokeDasharray="3 3" />)}
+        <path d={d} fill="none" stroke="#7A2E2E" strokeWidth="2" />
+        <circle cx="182" cy="18" r="4" fill="#7A2E2E" />
+      </svg>
+      <div className="mt-2 grid grid-cols-3 text-[10px] text-warm font-mono">
+        <span>CHARGE 0:00</span><span className="text-center">1ST CRACK 8:12</span><span className="text-right">DROP 9:40</span>
+      </div>
+    </div>
+  );
+}
+
+function Process() {
+  const [active, setActive] = useState(tabs[1].id);
+  const t = tabs.find((x) => x.id === active);
+  return (
+    <section id="process" className="mx-auto max-w-7xl px-5 py-20 md:py-28 grid gap-12 lg:grid-cols-2 items-center">
+      <div>
+        <div role="tablist" aria-label="How we work" className="inline-flex p-1 bg-oxblood w-full sm:w-auto">
+          {tabs.map((x) => (
+            <button key={x.id} role="tab" aria-selected={x.id === active} onClick={() => setActive(x.id)}
+              className={`relative flex-1 sm:flex-none px-3 sm:px-6 py-2 text-sm transition-colors ${x.id === active ? "text-choc" : "text-stone/85 hover:text-white"}`}>
+              {x.id === active && <motion.span layoutId="tab" className="absolute inset-0 bg-white" transition={{ type: "spring", stiffness: 380, damping: 34 }} />}
+              <span className="relative">{x.id}</span>
+            </button>
+          ))}
+        </div>
+        <motion.div key={t.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+          <h2 className="mt-10 font-serif text-5xl md:text-6xl leading-[0.95] tracking-tight">{t.title[0]}<br /><span className="text-warm italic">{t.title[1]}</span></h2>
+          <p className="mt-5 max-w-md text-warm">{t.body}</p>
+          <dl className="mt-12 grid grid-cols-2 gap-x-8 gap-y-7 max-w-lg">
+            {t.items.map(([a, b]) => (
+              <div key={a} className="flex gap-3">
+                <span className="mt-1.5 h-2 w-2 shrink-0 rotate-45 bg-oxblood" aria-hidden />
+                <div><dt className="font-medium">{a}</dt><dd className="text-sm text-warm">{b}</dd></div>
+              </div>
+            ))}
+          </dl>
+        </motion.div>
+      </div>
+      <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-80px" }} transition={{ duration: 0.9 }} className="relative">
+        <img src="images/feature.jpg" alt="Marble statue hands cupping ripe red coffee cherries, emerging from torn paper clouds" className="w-full aspect-square object-cover" />
+        <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.4, duration: 0.8 }} className="absolute top-4 right-4 md:top-8 md:right-8">
+          <RoastCard />
+        </motion.div>
+      </motion.div>
+    </section>
+  );
+}
+
+function CountUp({ to, suffix = "", prefix = "" }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true });
+  const reduce = useReducedMotion();
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!inView) return;
+    if (reduce) return setN(to);
+    let raf, start;
+    const step = (ts) => {
+      start ??= ts;
+      const p = Math.min((ts - start) / 1600, 1);
+      setN(Math.round(to * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [inView, to, reduce]);
+  return <span ref={ref}>{prefix}{n.toLocaleString()}{suffix}</span>;
+}
+
+function Story() {
+  return (
+    <section id="about" className="bg-choc text-stone">
+      <div className="bg-stone"><Torn color="#2E1A17" /></div>
+      <div className="mx-auto max-w-5xl px-5 py-20 md:py-28 text-center">
+        <Pill dark>About us</Pill>
+        <ScrollTextHighlight
+          className="mt-10 font-serif text-[2rem] sm:text-5xl md:text-6xl leading-[1.05] tracking-tight"
+          text="Cumulo began in 2014 as one secondhand drum in a former bakery. We still roast the way we started: small lots, long rests, and a cup tasted before every bag is sealed, because great coffee should feel as considered as a painting."
+          dimColor="rgba(228,224,211,0.22)"
+          highlightColor="#E4E0D3"
+        />
+        <div className="mt-20 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-stone/20">
+          {[[11, "", "Partner farms, every harvest"], [12, " kg", "Largest batch we roast"], [96, " hrs", "Rest before every bag ships"]].map(([n, s, l]) => (
+            <div key={l} className="py-6 sm:py-0">
+              <div className="font-serif text-6xl md:text-7xl"><CountUp to={n} suffix={s} /></div>
+              <div className="mt-2 text-sm text-stone/60">{l}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <Torn color="#7A2E2E" />
+    </section>
+  );
+}
+
+const lots = [
+  { name: "Guji Hambela", origin: "Ethiopia · Washed", notes: [["Jasmine", 88], ["Bergamot", 70], ["Peach", 62]], price: 21, pos: "0% 50%", focus: "10% 25%" },
+  { name: "Finca La Loma", origin: "Colombia · Honey", notes: [["Cacao", 80], ["Red apple", 66], ["Panela", 74]], price: 19, pos: "50% 50%", focus: "50% 40%" },
+  { name: "Huehue Alto", origin: "Guatemala · Natural", notes: [["Plum", 84], ["Molasses", 72], ["Clove", 48]], price: 20, pos: "100% 50%", focus: "85% 50%" },
+];
+
+function Lots() {
+  return (
+    <section id="lots" className="bg-oxblood text-stone">
+      <div className="mx-auto max-w-7xl px-5 py-20 md:py-28">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div>
+            <Pill dark>On the roaster</Pill>
+            <h2 className="mt-6 font-serif text-5xl md:text-6xl leading-[0.95] tracking-tight">This week's lots<br /><span className="italic text-stone/55">while they last</span></h2>
+          </div>
+          <p className="max-w-sm text-stone/70">Three coffees, roasted Friday. When a lot sells out it's gone until next harvest.</p>
+        </div>
+        <div className="mt-14 grid gap-5 md:grid-cols-3">
+          {lots.map((l, i) => (
+            <motion.article key={l.name} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ delay: i * 0.12, duration: 0.8 }}
+              className="group bg-choc border border-white/10 flex flex-col">
+              <div className="relative aspect-[4/5] overflow-hidden">
+                <img src="images/lot.jpg" alt="" style={{ objectPosition: l.pos, transformOrigin: l.focus }} className="absolute inset-0 h-full w-full object-cover scale-[1.45] transition-transform duration-[1.2s] group-hover:scale-[1.55]" />
+                <div className="absolute inset-x-5 bottom-5 bg-white p-4 text-choc shadow-xl">
+                  <div className="flex justify-between text-xs"><span className="font-medium">Tasting notes</span><span className="font-mono text-warm">SCA {86 + i}</span></div>
+                  <ul className="mt-3 space-y-2">
+                    {l.notes.map(([n, v]) => (
+                      <li key={n} className="grid grid-cols-[5rem_1fr] items-center gap-2 text-[11px]">
+                        <span>{n}</span>
+                        <span className="h-1.5 bg-stone"><span className="block h-full bg-oxblood" style={{ width: `${v}%` }} /></span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <div className="flex items-end justify-between p-5">
+                <div><h3 className="font-serif text-3xl">{l.name}</h3><p className="text-sm text-stone/60">{l.origin}</p></div>
+                <a href="#subscribe" className="font-mono text-xs border border-stone/30 px-3 py-2 hover:bg-stone hover:text-choc transition-colors" aria-label={`Add ${l.name}, ${l.price} dollars`}>${l.price} / 250g</a>
+              </div>
+            </motion.article>
+          ))}
+        </div>
+      </div>
+      <Torn color="#E4E0D3" />
+    </section>
+  );
+}
+
+function Subscribe() {
+  const [sent, setSent] = useState(false);
+  return (
+    <section id="subscribe" className="mx-auto max-w-7xl px-5 py-20 md:py-28 grid gap-12 lg:grid-cols-[1.1fr_1fr] items-center">
+      <div>
+        <Pill>Subscription</Pill>
+        <h2 className="mt-6 font-serif text-5xl md:text-7xl leading-[0.95] tracking-tight">A new lot,<br /><span className="italic text-warm">every other Friday</span></h2>
+        <p className="mt-6 max-w-md text-warm">Our roaster picks the coffee, you pick the rhythm. Free shipping, skip or pause any time, and a hand-written tasting card in every bag.</p>
+        <p id="wholesale" className="mt-10 text-sm text-choc/80">Run a café? <a href="mailto:wholesale@cumulo.coffee" className="underline decoration-oxblood underline-offset-4">Ask about wholesale</a>, we roast to your menu.</p>
+      </div>
+      <div className="relative">
+        <img src="images/hero.jpg" alt="" className="absolute -inset-4 md:-inset-8 h-[calc(100%+2rem)] md:h-[calc(100%+4rem)] w-[calc(100%+2rem)] md:w-[calc(100%+4rem)] object-cover object-[80%_20%] opacity-90" />
+        <form onSubmit={(e) => { e.preventDefault(); setSent(true); }} className="relative bg-white border border-choc/10 shadow-xl p-6 md:p-8 space-y-5">
+          {sent ? (
+            <p role="status" className="font-serif text-3xl py-10 text-center">Thank you. Your first bag roasts this Friday.</p>
+          ) : (
+            <>
+              <fieldset>
+                <legend className="text-xs font-mono uppercase tracking-wider text-warm">How do you brew?</legend>
+                <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
+                  {["Filter", "Espresso", "Both"].map((b, i) => (
+                    <label key={b} className="cursor-pointer">
+                      <input type="radio" name="brew" defaultChecked={!i} className="peer sr-only" />
+                      <span className="block text-center border border-choc/15 py-2.5 peer-checked:bg-oxblood peer-checked:text-stone peer-checked:border-oxblood peer-focus-visible:outline-2 peer-focus-visible:outline-crema">{b}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <label className="block">
+                <span className="text-xs font-mono uppercase tracking-wider text-warm">Bags per delivery</span>
+                <select className="mt-2 w-full border border-choc/15 bg-white px-3 py-2.5 text-sm">
+                  <option>1 × 250g — $19</option><option>2 × 250g — $36</option><option>1kg — $64</option>
+                </select>
+              </label>
+              <label className="block">
+                <span className="text-xs font-mono uppercase tracking-wider text-warm">Email</span>
+                <input type="email" required placeholder="you@example.com" className="mt-2 w-full border border-choc/15 px-3 py-2.5 text-sm" />
+              </label>
+              <button className="w-full bg-oxblood text-stone py-3 text-sm hover:bg-choc transition-colors">Start my subscription</button>
+            </>
+          )}
+        </form>
+      </div>
+    </section>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="bg-choc text-stone/70">
+      <div className="bg-stone"><Torn color="#2E1A17" /></div>
+      <div className="mx-auto max-w-7xl px-5 pt-14 pb-10 grid gap-10 md:grid-cols-4 text-sm">
+        <div className="md:col-span-2">
+          <div className="font-serif text-5xl text-stone">Cumulo</div>
+          <p className="mt-3 max-w-xs">Small-batch specialty coffee. Roastery &amp; tasting bar, 14 Mill Lane. Open Thu–Sun, 8–3.</p>
+        </div>
+        <ul className="space-y-2"><li className="font-mono text-xs uppercase text-stone/40 mb-3">Coffee</li><li><a href="#lots" className="hover:text-stone">This week's lots</a></li><li><a href="#subscribe" className="hover:text-stone">Subscriptions</a></li><li><a href="#wholesale" className="hover:text-stone">Wholesale</a></li></ul>
+        <ul className="space-y-2"><li className="font-mono text-xs uppercase text-stone/40 mb-3">Roastery</li><li><a href="#process" className="hover:text-stone">How we roast</a></li><li><a href="#about" className="hover:text-stone">Our story</a></li><li><a href="mailto:hello@cumulo.coffee" className="hover:text-stone">hello@cumulo.coffee</a></li></ul>
+      </div>
+      <div className="mx-auto max-w-7xl px-5 py-6 border-t border-stone/10 font-mono text-[11px] text-stone/40 flex justify-between">
+        <span>© 2026 Cumulo Coffee Roasters</span><span>/Roasted Tue &amp; Fri/</span>
+      </div>
+    </footer>
+  );
+}
+
+export default function App() {
+  return (
+    <>
+      <Nav />
+      <main>
+        <Hero />
+        <CafeStrip />
+        <Process />
+        <Story />
+        <Lots />
+        <Subscribe />
+      </main>
+      <Footer />
+    </>
+  );
+}
