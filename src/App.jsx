@@ -91,6 +91,8 @@ function Nav() {
 function HoverSmoke() {
   const ref = useRef(null);
   const disp = useRef(null);
+  const glow = useRef(null);
+  const canvas = useRef(null);
   useEffect(() => {
     const el = ref.current, host = el.parentElement.parentElement;
     let target = 0, cur = 0, raf = 0;
@@ -98,21 +100,43 @@ function HoverSmoke() {
       cur += (target - cur) * 0.08;
       disp.current?.setAttribute("scale", cur.toFixed(1));
       el.style.opacity = Math.min(1, cur / 18).toFixed(3);
+      glow.current.style.opacity = Math.min(1, cur / 30).toFixed(3);
       raf = Math.abs(target - cur) > 0.2 ? requestAnimationFrame(tick) : 0;
     };
     const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    // soft smoke puffs that leave the cursor and rise
+    const cv = canvas.current, ctx = cv.getContext("2d"), puffs = [];
+    let last = 0, loop = 0;
+    const puff = (x, y) => {
+      const now = performance.now(); if (now - last < 35) return; last = now;
+      puffs.push({ x, y, vx: (Math.random() - 0.5) * 0.6, vy: -0.5 - Math.random() * 0.7, r: 10 + Math.random() * 14, a: 0.32, life: 0 });
+      if (puffs.length > 60) puffs.shift();
+      if (!loop) loop = requestAnimationFrame(draw);
+    };
+    const draw = () => {
+      const w = cv.clientWidth, h = cv.clientHeight, d = devicePixelRatio || 1;
+      if (cv.width !== w * d) { cv.width = w * d; cv.height = h * d; }
+      ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, h);
+      for (let i = puffs.length - 1; i >= 0; i--) {
+        const p = puffs[i]; p.life++; p.x += p.vx + Math.sin(p.life / 14 + p.r) * 0.4; p.y += p.vy; p.r += 0.45; p.a *= 0.975;
+        if (p.a < 0.01) { puffs.splice(i, 1); continue; }
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+        g.addColorStop(0, `rgba(247,240,228,${p.a})`); g.addColorStop(1, "rgba(247,240,228,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+      }
+      loop = puffs.length ? requestAnimationFrame(draw) : 0;
+    };
     const move = (e) => {
       const r = el.getBoundingClientRect();
-      el.style.setProperty("--mx", `${e.clientX - r.left}px`);
-      el.style.setProperty("--my", `${e.clientY - r.top}px`);
-      target = 34; kick();
+      for (const n of [el, glow.current]) { n.style.setProperty("--mx", `${e.clientX - r.left}px`); n.style.setProperty("--my", `${e.clientY - r.top}px`); }
+      target = 52; kick(); puff(e.clientX - r.left, e.clientY - r.top);
     };
     const leave = () => { target = 0; kick(); };
     host.addEventListener("pointermove", move);
     host.addEventListener("pointerleave", leave);
-    return () => { cancelAnimationFrame(raf); host.removeEventListener("pointermove", move); host.removeEventListener("pointerleave", leave); };
+    return () => { cancelAnimationFrame(raf); cancelAnimationFrame(loop); host.removeEventListener("pointermove", move); host.removeEventListener("pointerleave", leave); };
   }, []);
-  const mask = "radial-gradient(circle 240px at var(--mx, -999px) var(--my, -999px), #000 25%, transparent 75%), radial-gradient(ellipse 40% 46% at 70% 34%, #000 50%, transparent 100%)";
+  const mask = "radial-gradient(circle 300px at var(--mx, -999px) var(--my, -999px), #000 25%, transparent 75%), radial-gradient(ellipse 40% 46% at 70% 34%, #000 50%, transparent 100%)";
   return (
     <>
       <svg width="0" height="0" className="absolute" aria-hidden>
@@ -131,6 +155,8 @@ function HoverSmoke() {
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[46%_40%] md:object-[30%_40%]"
         style={{ opacity: 0, filter: "url(#smoke-swirl) brightness(1.06)", WebkitMaskImage: mask, maskImage: mask, WebkitMaskComposite: "source-in", maskComposite: "intersect" }}
       />
+      <div ref={glow} aria-hidden className="pointer-events-none absolute inset-0 mix-blend-soft-light" style={{ opacity: 0, background: "radial-gradient(circle 260px at var(--mx, -999px) var(--my, -999px), rgba(255,226,190,0.85), transparent 70%)" }} />
+      <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
     </>
   );
 }
