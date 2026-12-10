@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { motion, useScroll, useTransform, useInView, useReducedMotion } from "framer-motion";
 import StaggerTextRise from "./components/originkit/StaggerTextRise";
 import ScrollTextHighlight from "./components/originkit/ScrollTextHighlight";
@@ -36,13 +36,31 @@ const Pill = ({ children, dark }) => (
   </span>
 );
 
-// Jagged torn-paper edge, drawn in the colour of the section it belongs to.
-function Torn({ color, flip }) {
-  const pts = [];
-  for (let x = 0; x <= 100; x += 2.5) pts.push(`${x},${(Math.sin(x * 1.7) * 3 + Math.cos(x * 0.6) * 2 + 6).toFixed(2)}`);
+// Torn-paper edge in the colour of the section below: a pale fibre rim under the
+// paper, both roughened by an SVG turbulence filter so no two tears repeat.
+let tornSeed = 3;
+function Torn({ color, rim = "#F7F4EC" }) {
+  const id = useId().replace(/:/g, "");
+  const [seed] = useState(() => (tornSeed += 7));
+  const shape = (top) => {
+    let d = `M0,40 L0,${top}`;
+    for (let x = 0; x <= 1440; x += 24) d += ` L${x},${(top + Math.sin(x / 97 + seed) * 4 + Math.sin(x / 31 + seed * 2) * 2).toFixed(1)}`;
+    return d + " L1440,40 Z";
+  };
   return (
-    <svg className={`block w-full h-5 md:h-8 ${flip ? "rotate-180" : ""}`} viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden>
-      <polygon points={`0,12 ${pts.join(" ")} 100,12`} fill={color} />
+    <svg className="block w-full h-6 md:h-10 -mb-px" viewBox="0 0 1440 40" preserveAspectRatio="xMidYMid slice" aria-hidden>
+      <defs>
+        <filter id={`r${id}`} x="-2%" y="-60%" width="104%" height="220%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.035 0.6" numOctaves="4" seed={seed} />
+          <feDisplacementMap in="SourceGraphic" scale="16" />
+        </filter>
+        <filter id={`f${id}`} x="-2%" y="-60%" width="104%" height="220%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.05 0.9" numOctaves="4" seed={seed + 3} />
+          <feDisplacementMap in="SourceGraphic" scale="10" />
+        </filter>
+      </defs>
+      <path d={shape(14)} fill={rim} filter={`url(#r${id})`} />
+      <path d={shape(20)} fill={color} filter={`url(#f${id})`} />
     </svg>
   );
 }
@@ -89,12 +107,7 @@ function Hero() {
       <div className="relative mx-auto max-w-4xl px-5 pt-8 pb-16 text-center">
         <div className="flex items-center justify-center gap-3 text-sm text-warm">
           <span className="hidden sm:block h-px w-16 bg-choc/15" />
-          <span className="flex -space-x-1.5" aria-hidden>
-            {["#7A2E2E", "#C79A5B", "#2E1A17", "#8C8279"].map((c) => (
-              <span key={c} className="h-6 w-6 rounded-full border-2 border-stone" style={{ background: c }} />
-            ))}
-          </span>
-          <span className="text-choc/80">Poured in 340+ cafés &amp; 6,000 home kitchens</span>
+          <span className="text-choc/80">Roasted Tuesday &amp; Friday at 14 Mill Lane</span>
           <span className="hidden sm:block h-px w-16 bg-choc/15" />
         </div>
         <div className="mt-7">
@@ -116,16 +129,16 @@ function Hero() {
   );
 }
 
-const cafes = ["Café Ortolan", "Little Basilica", "Hearth & Hour", "Northgate Espresso", "The Lantern Room", "Saltmarsh Coffee", "Bramble House", "Odeon Bar", "Kiln Street"];
+const facts = ["Guji Hambela, Ethiopia", "Finca La Loma, Colombia", "Huehue Alto, Guatemala", "12-kilo lots", "96-hour rest", "Roasted Tuesday & Friday", "Tasting Saturdays at 10"];
 
 function CafeStrip() {
-  const row = [...cafes, ...cafes];
+  const row = [...facts, ...facts];
   return (
-    <section aria-label="Cafés pouring Cumulo" className="border-y border-choc/15 overflow-hidden bg-stone">
+    <section aria-label="On the roaster this week" className="border-y border-choc/15 overflow-hidden bg-stone">
       <div className="marquee flex w-max">
         {row.map((c, i) => (
-          <div key={i} aria-hidden={i >= cafes.length} className="flex h-20 w-52 md:w-60 shrink-0 items-center justify-center border-r border-choc/15 font-serif text-2xl text-choc/55">
-            {c}
+          <div key={i} aria-hidden={i >= facts.length} className="flex h-20 shrink-0 items-center gap-8 px-8 font-serif text-2xl text-choc/60">
+            {c}<span className="h-2 w-2 rotate-45 bg-oxblood/60" aria-hidden />
           </div>
         ))}
       </div>
@@ -148,7 +161,7 @@ function RoastCard() {
     <div className="w-60 sm:w-72 bg-white/95 backdrop-blur border border-choc/10 shadow-xl p-4 text-choc">
       <div className="flex items-center justify-between text-xs">
         <span className="font-medium">Roast curve · Lot 27</span>
-        <span className="font-mono text-[10px] bg-oxblood/10 text-oxblood px-1.5 py-0.5">LIVE LOG</span>
+        <span className="font-mono text-[10px] bg-oxblood/10 text-oxblood px-1.5 py-0.5">FROM THE LOG</span>
       </div>
       <svg viewBox="0 0 260 80" className="mt-3 w-full" aria-label="Bean temperature rising over a 10 minute roast">
         {[20, 40, 60].map((y) => <line key={y} x1="0" x2="260" y1={y} y2={y} stroke="#E4E0D3" strokeDasharray="3 3" />)}
@@ -268,9 +281,9 @@ function Story() {
 }
 
 const lots = [
-  { name: "Guji Hambela", origin: "Ethiopia · Washed", notes: [["Jasmine", 88], ["Bergamot", 70], ["Peach", 62]], price: 21, slug: "guji" },
-  { name: "Finca La Loma", origin: "Colombia · Honey", notes: [["Cacao", 80], ["Red apple", 66], ["Panela", 74]], price: 19, slug: "laloma" },
-  { name: "Huehue Alto", origin: "Guatemala · Natural", notes: [["Plum", 84], ["Molasses", 72], ["Clove", 48]], price: 20, slug: "huehue" },
+  { name: "Guji Hambela", origin: "Ethiopia · Washed", notes: [["Jasmine"], ["bergamot"], ["white peach"]], price: 21, slug: "guji" },
+  { name: "Finca La Loma", origin: "Colombia · Honey", notes: [["Cacao"], ["red apple"], ["panela"]], price: 19, slug: "laloma" },
+  { name: "Huehue Alto", origin: "Guatemala · Natural", notes: [["Plum"], ["molasses"], ["clove"]], price: 20, slug: "huehue" },
 ];
 
 function Lots() {
@@ -291,15 +304,8 @@ function Lots() {
               <div className="relative aspect-[4/5] overflow-hidden">
                 <LotPhoto slug={l.slug} name={l.name} />
                 <div className="pointer-events-none absolute inset-x-5 bottom-5 bg-white p-4 text-choc shadow-xl">
-                  <div className="flex justify-between text-xs"><span className="font-medium">Tasting notes</span><span className="font-mono text-warm">SCA {86 + i}</span></div>
-                  <ul className="mt-3 space-y-2">
-                    {l.notes.map(([n, v]) => (
-                      <li key={n} className="grid grid-cols-[5rem_1fr] items-center gap-2 text-[11px]">
-                        <span>{n}</span>
-                        <span className="h-1.5 bg-stone"><span className="block h-full bg-oxblood" style={{ width: `${v}%` }} /></span>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-warm">Tastes like</div>
+                  <p className="mt-1 font-serif text-2xl leading-tight">{l.notes.map(([n]) => n).join(", ")}</p>
                 </div>
               </div>
               <div className="flex items-end justify-between p-5">
