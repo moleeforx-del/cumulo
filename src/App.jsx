@@ -5,6 +5,8 @@ import ScrollTextHighlight from "./components/originkit/ScrollTextHighlight";
 import SmokyText from "./components/originkit/SmokyText";
 import Tilt from "./components/originkit/Tilt";
 import FibreTear from "./components/originkit/FibreImageTear";
+import CursorImageTrail from "./components/originkit/CursorImageTrail";
+import RollingCounter from "./components/originkit/RollingCounter";
 
 // Pixel size of a box, for Originkit components that take fixed card sizes.
 function useSize() {
@@ -313,6 +315,112 @@ function Lots() {
   );
 }
 
+const methods = [
+  { id: "Pour-over", dose: 15, water: 250, grind: "Medium-fine, like sea salt", time: "3:00", temp: 94,
+    steps: ["Rinse the paper and warm the cup.", "Pour twice the coffee's weight in water and wait 40 seconds.", "Pour the rest in slow circles, in three goes.", "Let it drain. Swirl before you drink."] },
+  { id: "AeroPress", dose: 17, water: 220, grind: "Fine, like table salt", time: "2:00", temp: 90,
+    steps: ["Turn the press upside down and add the coffee.", "Pour all the water and stir five times.", "Cap it, wait a minute and a half.", "Flip it onto the cup and press for 30 seconds."] },
+  { id: "Moka pot", dose: 18, water: 180, grind: "Fine, a little coarser than espresso", time: "4:30", temp: 100,
+    steps: ["Fill the base with just-boiled water to the valve.", "Fill the basket level. Don't press it down.", "Medium heat, lid open.", "Take it off when it starts to gurgle. Cool the base under the tap."] },
+];
+
+function Brew() {
+  const [active, setActive] = useState(methods[0].id);
+  const [cups, setCups] = useState(2);
+  const m = methods.find((x) => x.id === active);
+  const stats = [["Coffee", `${m.dose * cups} g`], ["Water", `${m.water * cups} g`], ["Water temp", `${m.temp}°C`], ["Brew time", m.time]];
+  return (
+    <section id="brew" className="mx-auto max-w-7xl px-5 py-20 md:py-28">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div>
+          <Pill>Brew guide</Pill>
+          <h2 className="mt-6 font-serif text-5xl md:text-6xl leading-[0.95] tracking-tight">Brew it at home<br /><span className="italic text-warm">the way we do</span></h2>
+        </div>
+        <p className="max-w-sm text-warm">Pick how you brew and how many cups. The recipe changes to match.</p>
+      </div>
+
+      <div className="mt-12 grid gap-10 lg:grid-cols-[1.05fr_1fr]">
+        <div className="bg-white border border-choc/10 p-6 md:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-5">
+            <div role="tablist" aria-label="Brew method" className="inline-flex p-1 bg-oxblood">
+              {methods.map((x) => (
+                <button key={x.id} role="tab" aria-selected={x.id === active} onClick={() => setActive(x.id)}
+                  className={`relative px-3 sm:px-5 py-2 text-sm transition-colors ${x.id === active ? "text-choc" : "text-stone/85 hover:text-white"}`}>
+                  {x.id === active && <motion.span layoutId="brewtab" className="absolute inset-0 bg-white" transition={{ type: "spring", stiffness: 380, damping: 34 }} />}
+                  <span className="relative">{x.id}</span>
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-sm text-warm">Cups</span>
+              <div className="h-[56px]">
+                <RollingCounter count={{ value: 2, min: 1, max: 8 }} onChange={setCups} theme="light" scale={100} corner={0}
+                  font={{ fontFamily: "Inter", fontWeight: 500, fontSize: 24 }} textColor="#2E1A17"
+                  buttons={{ buttonColor: "#E4E0D3", iconColor: "#2E1A17", iconSize: 16, iconWeight: 2.2 }}
+                  motion={{ bounce: 45, stagger: 45, blur: 50 }} sound={false} soundVolume={0} />
+              </div>
+            </div>
+          </div>
+          <dl className="mt-8 grid grid-cols-2 sm:grid-cols-4 border-t border-choc/10">
+            {stats.map(([k, v]) => (
+              <div key={k} className="pt-5 pr-3">
+                <dt className="text-xs text-warm">{k}</dt>
+                <dd className="mt-1 overflow-hidden font-serif text-4xl">
+                  <motion.span key={v} className="block" initial={{ y: "100%", opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>{v}</motion.span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-6 text-sm text-warm">Grind: <span className="text-choc">{m.grind}</span></p>
+        </div>
+
+        <ol className="space-y-3">
+          {m.steps.map((st, i) => (
+            <motion.li key={active + i} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.08, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              className="flex items-start gap-5 border-b border-choc/15 pb-4">
+              <span className="font-serif text-5xl leading-none text-oxblood">{i + 1}</span>
+              <span className="pt-2 text-lg">{st}</span>
+            </motion.li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function TastingRoom() {
+  const trail = ["images/hero.jpg", "images/lot-guji.jpg", "images/feature.jpg", "images/lot-laloma.jpg", "images/lot-huehue.jpg"];
+  return (
+    <section id="visit" className="bg-choc text-stone">
+      <div className="bg-stone"><Torn color="#2E1A17" /></div>
+      <CursorImageTrail
+        images={trail}
+        imageWidth={190}
+        imageHeight={240}
+        radius={0}
+        frequency={38}
+        visibleFor={1}
+        labelText=""
+        showLabel={false}
+        style={{ width: "100%", height: "auto", cursor: "crosshair" }}
+      >
+        <div className="mx-auto max-w-7xl px-5 py-24 md:py-36 text-center">
+          <Pill dark>The tasting room</Pill>
+          <h2 className="mt-8 font-serif text-[3.25rem] sm:text-7xl md:text-[7.5rem] leading-[0.9] tracking-tight">Come taste it<br /><span className="italic text-stone/55">warm, at the bar</span></h2>
+          <p className="mx-auto mt-8 max-w-md text-stone/70">Every Saturday at ten we pour the week's three lots side by side, free, at the roastery. No booking, eight stools.</p>
+          <p className="mt-4 hidden md:block font-mono text-[11px] uppercase tracking-wider text-stone/40">Move your cursor around</p>
+        </div>
+        <div className="relative mx-auto max-w-7xl px-5 pb-20"><div className="grid gap-px bg-stone/15 border border-stone/15 sm:grid-cols-3 text-left">
+          {[["Where", "14 Mill Lane, in the old bakery"], ["When", "Thursday to Sunday, 8 till 3"], ["Tasting", "Saturdays at 10, free"]].map(([a, b]) => (
+            <div key={a} className="bg-choc p-6"><div className="font-mono text-xs uppercase text-stone/40">{a}</div><div className="mt-2 font-serif text-3xl">{b}</div></div>
+          ))}
+        </div></div>
+      </CursorImageTrail>
+      <Torn color="#E4E0D3" />
+    </section>
+  );
+}
+
 function Subscribe() {
   const [sent, setSent] = useState(false);
   return (
@@ -389,6 +497,8 @@ export default function App() {
         <Process />
         <Story />
         <Lots />
+        <Brew />
+        <TastingRoom />
         <Subscribe />
       </main>
       <Footer />
