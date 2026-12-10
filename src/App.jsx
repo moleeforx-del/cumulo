@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { motion, useScroll, useTransform, useInView, useReducedMotion } from "framer-motion";
 import StaggerTextRise from "./components/originkit/StaggerTextRise";
-import ScrollTextHighlight from "./components/originkit/ScrollTextHighlight";
 import SmokyText from "./components/originkit/SmokyText";
 import Tilt from "./components/originkit/Tilt";
 import FibreTear from "./components/originkit/FibreImageTear";
@@ -338,12 +337,10 @@ function Story() {
       <div className="bg-stone"><Torn color="#2E1A17" /></div>
       <div className="mx-auto max-w-5xl px-5 py-20 md:py-28 text-center">
         <Pill dark>About us</Pill>
-        <ScrollTextHighlight
-          className="mt-10 font-serif text-[2rem] sm:text-5xl md:text-6xl leading-[1.05] tracking-tight"
-          text="Cumulo began in 2014 as one secondhand drum in a former bakery. We still roast the way we started: small lots, long rests, and a cup tasted before every bag is sealed, because great coffee should feel as considered as a painting."
-          dimColor="rgba(228,224,211,0.22)"
-          highlightColor="#E4E0D3"
-        />
+        <div className="mt-10 grid gap-8 text-left md:grid-cols-2 md:gap-16">
+          <h2 className="font-serif text-[2.4rem] sm:text-5xl md:text-6xl leading-[1] tracking-tight">One secondhand drum, in a former bakery, since 2014.</h2>
+          <p className="self-end text-[17px] leading-relaxed text-stone/80">We still roast the way we started: small lots, long rests, and a cup tasted before every bag is sealed. Great coffee should feel as considered as a painting.</p>
+        </div>
         <div className="mt-20 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-stone/20">
           {[[11, "", "Partner farms, every harvest"], [12, " kg", "Largest batch we roast"], [96, " hrs", "Rest before every bag ships"]].map(([n, s, l]) => (
             <div key={l} className="py-6 sm:py-0">
