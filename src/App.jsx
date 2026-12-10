@@ -85,6 +85,56 @@ function Nav() {
   );
 }
 
+// Hovering the steam makes it swirl: a second copy of the hero, run through an
+// animated turbulence filter, shows only around the pointer and only over the
+// smoke and clouds, so the statue never warps.
+function HoverSmoke() {
+  const ref = useRef(null);
+  const disp = useRef(null);
+  useEffect(() => {
+    const el = ref.current, host = el.parentElement.parentElement;
+    let target = 0, cur = 0, raf = 0;
+    const tick = () => {
+      cur += (target - cur) * 0.08;
+      disp.current?.setAttribute("scale", cur.toFixed(1));
+      el.style.opacity = Math.min(1, cur / 18).toFixed(3);
+      raf = Math.abs(target - cur) > 0.2 ? requestAnimationFrame(tick) : 0;
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    const move = (e) => {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      el.style.setProperty("--my", `${e.clientY - r.top}px`);
+      target = 34; kick();
+    };
+    const leave = () => { target = 0; kick(); };
+    host.addEventListener("pointermove", move);
+    host.addEventListener("pointerleave", leave);
+    return () => { cancelAnimationFrame(raf); host.removeEventListener("pointermove", move); host.removeEventListener("pointerleave", leave); };
+  }, []);
+  const mask = "radial-gradient(circle 240px at var(--mx, -999px) var(--my, -999px), #000 25%, transparent 75%), radial-gradient(ellipse 40% 46% at 70% 34%, #000 50%, transparent 100%)";
+  return (
+    <>
+      <svg width="0" height="0" className="absolute" aria-hidden>
+        <filter id="smoke-swirl" x="-10%" y="-10%" width="120%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.011 0.018" numOctaves="3" seed="4">
+            <animate attributeName="baseFrequency" dur="9s" values="0.011 0.018;0.015 0.024;0.011 0.018" repeatCount="indefinite" />
+          </feTurbulence>
+          <feDisplacementMap ref={disp} in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
+      <img
+        ref={ref}
+        src="images/hero.jpg"
+        alt=""
+        aria-hidden
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[46%_40%] md:object-[30%_40%]"
+        style={{ opacity: 0, filter: "url(#smoke-swirl) brightness(1.06)", WebkitMaskImage: mask, maskImage: mask, WebkitMaskComposite: "source-in", maskComposite: "intersect" }}
+      />
+    </>
+  );
+}
+
 function Hero() {
   const ref = useRef(null);
   const reduce = useReducedMotion();
@@ -94,12 +144,14 @@ function Hero() {
   return (
     <section ref={ref} className="relative">
       <div className="relative h-[62svh] md:h-[78svh] min-h-[420px] overflow-hidden bg-choc">
-        <motion.img
-          src="images/hero.jpg"
-          alt="Marble statue of a Roman goddess holding a copper coffee pot whose steam turns into clouds, behind a torn oxblood sky"
-          style={{ y, scale }}
-          className="absolute inset-0 h-full w-full object-cover object-[46%_40%] md:object-[30%_40%]"
-        />
+        <motion.div style={{ y, scale }} className="absolute inset-0">
+          <img
+            src="images/hero.jpg"
+            alt="Marble statue of a Roman goddess holding a copper coffee pot whose steam turns into clouds, behind a torn oxblood sky"
+            className="absolute inset-0 h-full w-full object-cover object-[46%_40%] md:object-[30%_40%]"
+          />
+          {!reduce && <HoverSmoke />}
+        </motion.div>
         <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-choc/40 to-transparent" />
         <div className="absolute inset-x-0 bottom-0"><Torn color="#E4E0D3" /></div>
       </div>
