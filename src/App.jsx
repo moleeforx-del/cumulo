@@ -2,6 +2,21 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useTransform, useInView, useReducedMotion } from "framer-motion";
 import StaggerTextRise from "./components/originkit/StaggerTextRise";
 import ScrollTextHighlight from "./components/originkit/ScrollTextHighlight";
+import SmokyText from "./components/originkit/SmokyText";
+import Tilt from "./components/originkit/Tilt";
+import FibreTear from "./components/originkit/FibreImageTear";
+
+// Pixel size of a box, for Originkit components that take fixed card sizes.
+function useSize() {
+  const ref = useRef(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(ref.current);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, size];
+}
 
 const headFont = {
   fontFamily: "'Instrument Serif', Georgia, serif",
@@ -82,7 +97,10 @@ function Hero() {
         </div>
         <div className="mt-7">
           <StaggerTextRise text="Small-batch coffee," font={headFont} color="#2E1A17" />
-          <StaggerTextRise text="roasted like art" tag="p" font={{ ...headFont, fontStyle: "italic" }} color="#8C8279" delayMs={350} />
+          <p className="sr-only">roasted like art</p>
+          <div aria-hidden="true">
+            <SmokyText text="roasted like art" font={{ ...headFont, fontStyle: "italic" }} color="#8C8279" intensity={7} animationMode="inPlace" appearTransition={{ type: "tween", ease: "easeOut", duration: 2.4, delay: 0.5 }} />
+          </div>
         </div>
         <p className="mx-auto mt-6 max-w-md text-warm">
           Twelve-kilo lots, roasted by hand every Tuesday and Friday, shipped within a day of leaving the drum.
@@ -142,6 +160,26 @@ function RoastCard() {
   );
 }
 
+function FeatureTear() {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, amount: 0.5 });
+  return (
+    <div ref={ref} className="relative w-full aspect-square overflow-hidden">
+      <FibreTear play={inView} background="#E4E0D3" paper="#E4E0D3" images={[{ fill: "#D9D3C2" }, { image: { src: "images/feature.jpg" } }]} style={{ position: "absolute", inset: 0 }} />
+      <span className="sr-only">Marble statue hands cupping ripe red coffee cherries, emerging from torn paper clouds</span>
+    </div>
+  );
+}
+
+function LotPhoto({ slug, name }) {
+  const [ref, { w, h }] = useSize();
+  return (
+    <div ref={ref} className="absolute inset-0">
+      {w > 0 && <Tilt image={`images/lot-${slug}.jpg`} alt={`Illustration for ${name}`} cardWidth={w} cardHeight={h} scale={100} tilt={9} corner={0} shade={60} background="transparent" />}
+    </div>
+  );
+}
+
 function Process() {
   const [active, setActive] = useState(tabs[1].id);
   const t = tabs.find((x) => x.id === active);
@@ -171,7 +209,7 @@ function Process() {
         </motion.div>
       </div>
       <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-80px" }} transition={{ duration: 0.9 }} className="relative">
-        <img src="images/feature.jpg" alt="Marble statue hands cupping ripe red coffee cherries, emerging from torn paper clouds" className="w-full aspect-square object-cover" />
+        <FeatureTear />
         <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.4, duration: 0.8 }} className="absolute top-4 right-4 md:top-8 md:right-8">
           <RoastCard />
         </motion.div>
@@ -228,9 +266,9 @@ function Story() {
 }
 
 const lots = [
-  { name: "Guji Hambela", origin: "Ethiopia · Washed", notes: [["Jasmine", 88], ["Bergamot", 70], ["Peach", 62]], price: 21, pos: "0% 50%", focus: "10% 25%" },
-  { name: "Finca La Loma", origin: "Colombia · Honey", notes: [["Cacao", 80], ["Red apple", 66], ["Panela", 74]], price: 19, pos: "50% 50%", focus: "50% 40%" },
-  { name: "Huehue Alto", origin: "Guatemala · Natural", notes: [["Plum", 84], ["Molasses", 72], ["Clove", 48]], price: 20, pos: "100% 50%", focus: "85% 50%" },
+  { name: "Guji Hambela", origin: "Ethiopia · Washed", notes: [["Jasmine", 88], ["Bergamot", 70], ["Peach", 62]], price: 21, slug: "guji" },
+  { name: "Finca La Loma", origin: "Colombia · Honey", notes: [["Cacao", 80], ["Red apple", 66], ["Panela", 74]], price: 19, slug: "laloma" },
+  { name: "Huehue Alto", origin: "Guatemala · Natural", notes: [["Plum", 84], ["Molasses", 72], ["Clove", 48]], price: 20, slug: "huehue" },
 ];
 
 function Lots() {
@@ -249,8 +287,8 @@ function Lots() {
             <motion.article key={l.name} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ delay: i * 0.12, duration: 0.8 }}
               className="group bg-choc border border-white/10 flex flex-col">
               <div className="relative aspect-[4/5] overflow-hidden">
-                <img src="images/lot.jpg" alt="" style={{ objectPosition: l.pos, transformOrigin: l.focus }} className="absolute inset-0 h-full w-full object-cover scale-[1.45] transition-transform duration-[1.2s] group-hover:scale-[1.55]" />
-                <div className="absolute inset-x-5 bottom-5 bg-white p-4 text-choc shadow-xl">
+                <LotPhoto slug={l.slug} name={l.name} />
+                <div className="pointer-events-none absolute inset-x-5 bottom-5 bg-white p-4 text-choc shadow-xl">
                   <div className="flex justify-between text-xs"><span className="font-medium">Tasting notes</span><span className="font-mono text-warm">SCA {86 + i}</span></div>
                   <ul className="mt-3 space-y-2">
                     {l.notes.map(([n, v]) => (
