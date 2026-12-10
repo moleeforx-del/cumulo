@@ -29,3 +29,6 @@ body::after {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Square corners everywhere, including Originkit inline radii and native inputs */
+*, *::before, *::after { border-radius: 0 !important; }
